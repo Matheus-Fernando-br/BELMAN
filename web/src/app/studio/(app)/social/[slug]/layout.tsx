@@ -17,7 +17,7 @@ export default async function WorkspaceLayout({ children, params }: { children: 
       <div className="st-page-head">
         <div>
           <p className="st-eyebrow">
-            <Link href="/studio/social">Redes Sociais</Link> · {entity.name}
+            <Link href="/studio/social">Redes Sociais</Link> · <Link href="/studio/social/instagram">Instagram</Link> · {entity.name}
           </p>
           <h1>{acc?.username && acc.status !== "disconnected" ? `@${acc.username}` : entity.name}</h1>
         </div>

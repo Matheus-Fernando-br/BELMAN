@@ -2677,3 +2677,599 @@ button.st-tag:hover {
     flex-wrap: wrap;
   }
 }
+
+/* ==========================================================================
+   Redes Sociais: escolha de plataforma e módulo WhatsApp
+   ========================================================================== */
+.st-platforms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+}
+
+.st-platform {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 1rem 1.1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--st-line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--st-shadow);
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+  transition:
+    transform 400ms var(--st-ease),
+    box-shadow 400ms var(--st-ease),
+    border-color 250ms;
+}
+
+.st-body a.st-platform {
+  text-decoration: none;
+}
+
+.st-platform::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: #000;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 600ms var(--st-ease);
+}
+
+.st-platform:hover {
+  transform: translateY(-4px);
+  border-color: #cfcfcf;
+  box-shadow: var(--st-shadow-hover);
+}
+
+.st-platform:hover::after {
+  transform: scaleX(1);
+}
+
+.st-platform-icon {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 16px;
+  background: #000;
+  color: #fff;
+  transition: transform 500ms var(--st-spring);
+}
+
+.st-platform:hover .st-platform-icon {
+  transform: rotate(-6deg) scale(1.06);
+}
+
+.st-platform-icon svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.st-platform-body {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.st-platform-body strong {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.st-platform-body span {
+  color: var(--st-muted);
+}
+
+.st-platform .st-status {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.st-platform-go {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: transform 300ms var(--st-ease);
+}
+
+.st-platform:hover .st-platform-go,
+.st-wa-company:hover .st-platform-go {
+  transform: translateX(4px);
+}
+
+.st-wa-company {
+  color: inherit;
+  text-decoration: none;
+  gap: 0.45rem;
+}
+
+.st-body a.st-wa-company {
+  text-decoration: none;
+}
+
+.st-wa-company-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.st-wa-company-head strong {
+  flex: 1;
+  font-size: 1.1rem;
+}
+
+.st-wa-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+}
+
+.st-wa-title {
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.st-wa-icon {
+  background: #000;
+}
+
+.st-wa-conn[data-on] .st-wa-icon,
+.st-wa-connect[data-on] .st-wa-icon {
+  box-shadow: 0 0 0 4px rgb(0 0 0 / 0.06);
+}
+
+.st-wa-shortcuts {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.st-wa-shortcuts a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--st-line);
+  border-radius: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 200ms, transform 300ms var(--st-ease);
+}
+
+.st-wa-shortcuts a::after {
+  content: "→";
+  color: var(--st-faint);
+}
+
+.st-wa-shortcuts a:hover {
+  border-color: #000;
+  transform: translateX(3px);
+}
+
+.st-wa-action {
+  display: inline-grid;
+  gap: 0.3rem;
+}
+
+.st-wa-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.st-wa-section {
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--st-muted);
+}
+
+.st-wa-template {
+  gap: 0.6rem;
+}
+
+.st-wa-template-text {
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  border-radius: 12px;
+  background: #f6f6f6;
+  white-space: pre-wrap;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  max-height: 11rem;
+  overflow: auto;
+}
+
+.st-wa-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.4rem 0;
+}
+
+.st-wa-details[open] summary {
+  margin-bottom: 0.6rem;
+}
+
+/* conversa (pré-visualização) */
+.st-wa-chat {
+  max-width: 26rem;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--st-line);
+  background: #efeae2;
+  animation: st-rise 420ms var(--st-ease) both;
+}
+
+.st-wa-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  background: #1f1f1f;
+  color: #fff;
+}
+
+.st-wa-chat-head small {
+  display: block;
+  color: #bdbdbd;
+  font-size: 0.72rem;
+}
+
+.st-wa-avatar {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+  font-weight: 800;
+}
+
+.st-wa-chat-body {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 0.9rem 1.1rem;
+  min-height: 7rem;
+}
+
+.st-wa-bubble {
+  justify-self: end;
+  display: grid;
+  gap: 0.25rem;
+  max-width: 92%;
+  padding: 0.55rem 0.7rem 0.4rem;
+  border-radius: 10px 10px 2px 10px;
+  background: #d9fdd3;
+  color: #111;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.08);
+}
+
+.st-wa-bubble[data-error] {
+  background: #fff3f1;
+  outline: 1px dashed #c2410c;
+}
+
+.st-wa-bubble small {
+  justify-self: end;
+  font-size: 0.68rem;
+  color: #667;
+}
+
+.st-wa-bubble-error {
+  margin: 0;
+  justify-self: end;
+  max-width: 92%;
+  font-size: 0.78rem;
+  color: var(--st-bad);
+}
+
+.st-wa-editor {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 900px) {
+  .st-wa-editor {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* campanha passo a passo */
+.st-wa-steps {
+  display: grid;
+  gap: 1rem;
+}
+
+.st-wa-step h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.st-wa-step-n {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  background: #000;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.st-wa-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.6rem;
+}
+
+.st-wa-mode {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.9rem 1rem;
+  border: 1.5px solid var(--st-line);
+  border-radius: 14px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 220ms,
+    box-shadow 300ms var(--st-ease),
+    transform 300ms var(--st-ease);
+}
+
+.st-wa-mode:hover {
+  border-color: #bdbdbd;
+  transform: translateY(-1px);
+}
+
+.st-wa-mode[data-on] {
+  border-color: #000;
+  box-shadow: 0 0 0 3px rgb(0 0 0 / 0.07);
+}
+
+.st-wa-mode span {
+  color: var(--st-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.st-wa-mode em {
+  font-style: normal;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #8a5a12;
+}
+
+.st-wa-picklist {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0.4rem;
+  list-style: none;
+  max-height: 18rem;
+  overflow-y: auto;
+  border: 1px solid var(--st-line);
+  border-radius: 12px;
+}
+
+.st-wa-picklist li label {
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+}
+
+.st-wa-picklist li label:hover {
+  background: #f6f6f6;
+}
+
+.st-wa-preview {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.st-wa-savebar {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 4;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--st-line);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--st-shadow-hover);
+}
+
+.st-wa-progress,
+.st-wa-mini-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: #ececec;
+  overflow: hidden;
+}
+
+.st-wa-mini-progress {
+  flex: none;
+  width: 6rem;
+  height: 6px;
+}
+
+.st-wa-progress span,
+.st-wa-mini-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #000;
+  transform-origin: left;
+  animation: st-grow-x 900ms var(--st-ease) both;
+}
+
+@keyframes st-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.st-wa-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+
+/* importação */
+.st-dropzone {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 2.2rem 1rem;
+  border: 1.5px dashed #c8c8c8;
+  border-radius: 16px;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 220ms,
+    background-color 220ms,
+    transform 300ms var(--st-ease);
+}
+
+.st-dropzone:hover,
+.st-dropzone:focus-within,
+.st-dropzone[data-drag] {
+  border-color: #000;
+  background: #fafafa;
+}
+
+.st-dropzone[data-drag] {
+  transform: scale(1.01);
+}
+
+.st-dropzone-icon {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: #000;
+  color: #fff;
+  font-weight: 800;
+}
+
+.st-input-sm,
+.st-body input.st-input-sm {
+  min-height: 2.1rem;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.85rem;
+}
+
+.st-wa-import tr[data-status="invalido"] td,
+.st-wa-import tr[data-status="vazio"] td {
+  background: #fff7f5;
+}
+
+.st-wa-import tr[data-status="duplicado"] td {
+  background: #fffaf0;
+}
+
+.st-wa-consent {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.st-wa-consent legend {
+  padding: 0 0.3rem;
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+/* conexão */
+.st-wa-connect {
+  gap: 1.1rem;
+}
+
+.st-wa-connect-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.st-wa-connect-head h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1.3rem;
+}
+
+.st-wa-lead {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 1rem;
+  color: var(--st-text);
+}
+
+.st-wa-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.st-wa-facts > div {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  background: #f7f7f7;
+  min-width: 0;
+}
+
+.st-wa-facts dt {
+  font-size: 0.74rem;
+  color: var(--st-muted);
+}
+
+.st-wa-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.st-wa-notes {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--st-text);
+  font-size: 0.9rem;
+}
+
+/* no celular, linhas de lista com muito conteúdo quebram em vez de alargar a tela */
+@media (max-width: 640px) {
+  .st-list li {
+    flex-wrap: wrap;
+  }
+
+  .st-list li small {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

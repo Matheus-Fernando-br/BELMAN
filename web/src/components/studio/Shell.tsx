@@ -49,8 +49,13 @@ const SOCIAL_TABS = ["calendario", "automatico", "conexao"];
  */
 function filterTarget(pathname: string, slug: string, consolidated: string) {
   const seg = pathname.split("/").filter(Boolean); // ["studio", ...]
+  if (seg[1] === "social" && seg[2] === "whatsapp") {
+    // WhatsApp: /studio/social/whatsapp/<empresa>/<aba>; detalhes (uma campanha) voltam para a lista da aba
+    if (slug === consolidated) return "/studio/social/whatsapp";
+    return `/studio/social/whatsapp/${slug}${seg[4] ? `/${seg[4]}` : ""}`;
+  }
   if (seg[1] === "social") {
-    if (slug === consolidated) return "/studio/social";
+    if (slug === consolidated) return "/studio/social/instagram";
     const tab = seg[3] && SOCIAL_TABS.includes(seg[3]) ? `/${seg[3]}` : "";
     return `/studio/social/${slug}${tab}`;
   }
@@ -108,13 +113,29 @@ function ShellInner({ user, products, filter, badges = {}, children }: ShellProp
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const seg = pathname.split("/").filter(Boolean);
-  const productArea = seg[1] === "social" || seg[1] === "produtos";
+  const whatsappArea = seg[1] === "social" && seg[2] === "whatsapp";
+  const productArea = !whatsappArea && (seg[1] === "social" || seg[1] === "produtos");
   const productSlugs = new Set(products.map((p) => p.slug));
-  // nas áreas por produto, o produto vem do endereço e só produtos aparecem no filtro
-  const options = productArea ? filter.filter((o) => o.slug === filter[0]?.slug || productSlugs.has(o.slug)) : filter;
+  // nas áreas por produto, o produto vem do endereço e só produtos aparecem no filtro;
+  // no WhatsApp, cada empresa (inclusive a Bellman) tem o próprio número
+  const options = productArea
+    ? filter.filter((o) => o.slug === filter[0]?.slug || productSlugs.has(o.slug))
+    : whatsappArea
+      ? filter.filter((o) => o.slug !== "compartilhado")
+      : filter;
   const consolidated = filter[0]?.slug ?? "consolidado";
-  const current = productArea ? (seg[2] && productSlugs.has(seg[2]) ? seg[2] : consolidated) : (params.get("e") ?? filter[0]?.slug);
-  const showFilter = seg[1] !== "configuracoes" && options.length > 1;
+  const current = whatsappArea
+    ? seg[3] && options.some((o) => o.slug === seg[3])
+      ? seg[3]
+      : consolidated
+    : productArea
+      ? seg[2] && productSlugs.has(seg[2])
+        ? seg[2]
+        : consolidated
+      : (params.get("e") ?? filter[0]?.slug);
+  // na tela de escolha de plataforma o filtro não se aplica
+  // o WhatsApp tem o próprio seletor de empresa (inclui a Bellman, dona do número principal)
+  const showFilter = seg[1] !== "configuracoes" && !whatsappArea && !(seg[1] === "social" && !seg[2]) && options.length > 1;
   // telas de detalhe (um registro específico) ganham um "Voltar"
   const deep = seg.some((x) => UUID_SEG.test(x) || x === "novo");
   const withFilter = (href: string) => (params.get("e") ? `${href}?e=${params.get("e")}` : href);
