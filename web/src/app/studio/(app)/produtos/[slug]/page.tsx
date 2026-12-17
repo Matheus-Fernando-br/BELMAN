@@ -5,6 +5,8 @@ import { formatCents, monthLabel } from "@/lib/studio/finance-math";
 import { secretEnvName } from "@/lib/studio/product-link";
 import { requireStudio } from "@/lib/studio/session";
 import { createClient } from "@/lib/supabase/server";
+import { usersChartData, UserKpis } from "@/components/studio/ProductUsers";
+import { loadProductUsers } from "@/lib/studio/product-users";
 import { SyncButton } from "../SyncButton";
 import { PlansSection } from "./PlansSection";
 
@@ -39,6 +41,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       : Promise.resolve({ data: [] }),
   ]);
   const u = usage as Usage | null;
+  const pu = (await loadProductUsers([product.id], { withPaying: ctx.canSeeFinance, days: 90 })).get(product.id) ?? null;
+  const chart = pu ? usersChartData(pu) : null;
   const r = revenue as Revenue | null;
   const integrated = Boolean(product.metrics_url);
   const months = (r?.monthly ?? u?.monthly ?? []).slice(-6).map((x) => x.month);
@@ -98,22 +102,32 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </p>
           {ctx.isAdmin && <SyncButton slug={product.slug} />}
 
-          {u ? (
+          {pu ? (
+            <section id="usuarios" className="st-card st-users" style={{ scrollMarginTop: "6rem" }}>
+              <div className="st-card-head">
+                <h2>Usuários do {product.name}</h2>
+                <span>retrato de {pu.day.split("-").reverse().join("/")}</span>
+              </div>
+              <UserKpis u={pu} showPaying={ctx.canSeeFinance} />
+              {chart && chart.labels.length > 1 && (
+                <LineChart
+                  title={`Evolução de usuários do ${product.name}`}
+                  labels={chart.labels}
+                  series={[
+                    { label: "Total de usuários", color: "#0b0b0b", values: chart.total },
+                    { label: "Ativos em 30 dias", color: product.color, values: chart.active30d },
+                    { label: "Ativos em 7 dias", color: "#9a9a9a", values: chart.active7d, dashed: true },
+                  ]}
+                  money={false}
+                />
+              )}
+              <p className="st-hint" style={{ margin: 0 }}>
+                “Ativo” = entrou no app no período. Números agregados, sem dados pessoais: a lista de usuários (nomes, e-mails) fica no admin do {product.name}.
+              </p>
+            </section>
+          ) : null}
+          {r ? (
             <dl className="st-kpis">
-              <div className="st-kpi">
-                <dt>Usuários cadastrados</dt>
-                <dd>{u.users.total.toLocaleString("pt-BR")}</dd>
-                <span className="st-delta">{u.users.verified.toLocaleString("pt-BR")} com e-mail verificado</span>
-              </div>
-              <div className="st-kpi">
-                <dt>Ativos em 30 dias</dt>
-                <dd>{u.users.active30d.toLocaleString("pt-BR")}</dd>
-                <span className="st-delta">{u.users.active7d.toLocaleString("pt-BR")} nos últimos 7 dias</span>
-              </div>
-              <div className="st-kpi">
-                <dt>Novos cadastros no mês</dt>
-                <dd>{u.users.newInPeriod.toLocaleString("pt-BR")}</dd>
-              </div>
               {r && (
                 <>
                   <div className="st-kpi">
@@ -136,12 +150,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 </>
               )}
             </dl>
-          ) : (
+          ) : pu ? null : (
             <p className="st-restricted">Ainda sem dados. {ctx.isAdmin ? "Clique em “Sincronizar agora”." : "Aguarde a próxima sincronização."}</p>
           )}
 
           <div className="st-grid" data-cols="2">
-            {u && (
+            {u && u.monthly.length > 1 && (
               <article className="st-card">
                 <div className="st-card-head">
                   <h2>Novos cadastros por mês</h2>
@@ -155,7 +169,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 />
               </article>
             )}
-            {r && (
+            {r && r.monthly.length > 1 && (
               <article className="st-card">
                 <div className="st-card-head">
                   <h2>Assinantes ativos e receita</h2>

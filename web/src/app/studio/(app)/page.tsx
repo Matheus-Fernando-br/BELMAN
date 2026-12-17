@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { LineChart, StackedColumns } from "@/components/studio/charts";
 import { brl } from "@/lib/studio/format";
 import { Icon } from "@/components/studio/Icon";
+import { ProductUsersCard } from "@/components/studio/ProductUsers";
+import { loadProductUsers } from "@/lib/studio/product-users";
 import { CONSOLIDATED, filterOptions, resolveFilter } from "@/lib/studio/filter";
 import { cashToday, loadAllocated, loadTransactions, todayISO } from "@/lib/studio/finance";
 import { addMonths, cashFlow, lastDayOfMonth, monthKey, monthLabel, monthsBetween } from "@/lib/studio/finance-math";
@@ -147,6 +149,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const shareTotal = share.reduce((s, x) => s + x.value, 0);
   const lateTasks = data.tasks.filter((t) => t.late);
 
+  // Usuários dos apps integrados (total, ativos, novos), sempre à vista no Dashboard
+  const appEntities = scopeEntities.filter((e) => e.kind === "product" && e.metrics_url);
+  const appUsers = await loadProductUsers(
+    appEntities.map((e) => e.id),
+    { withPaying: ctx.canSeeFinance, days: 40 },
+  );
+  const usersItems = appEntities.filter((e) => appUsers.has(e.id)).map((e) => ({ slug: e.slug, name: e.name, color: e.color, users: appUsers.get(e.id)! }));
+
   return (
     <>
       <div className="st-page-head">
@@ -229,6 +239,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </div>
         </dl>
       )}
+
+      <ProductUsersCard items={usersItems} showPaying={ctx.canSeeFinance} />
 
       <section className="st-grid" data-cols="2" aria-label="Indicadores financeiros e de clientes">
         <article className="st-card">
