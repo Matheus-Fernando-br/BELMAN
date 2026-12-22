@@ -169,6 +169,14 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                 </td>
                 <td>
                   <div className="st-actions" style={{ flexWrap: "nowrap", justifyContent: "flex-end" }}>
+                    <Link
+                      href={`/studio/financeiro/lancamentos/${t.id}?back=${encodeURIComponent(back)}`}
+                      className="st-btn"
+                      data-variant="ghost"
+                      style={{ minHeight: "2rem", padding: "0.2rem 0.7rem", fontSize: "0.78rem" }}
+                    >
+                      Editar
+                    </Link>
                     {t.attachment_path && (
                       <a href={`/studio/financeiro/comprovante/${t.id}`} target="_blank" rel="noopener noreferrer" className="st-hint" title="Abrir comprovante">
                         📎<span className="visually-hidden">Comprovante</span>

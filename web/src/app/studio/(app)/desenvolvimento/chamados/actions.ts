@@ -20,7 +20,7 @@ const refresh = () => revalidatePath("/studio", "layout");
 export async function ticketUploadUrl(ext: string) {
   const ctx = await requireStudio();
   const e = ext.toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (!TICKET_EXT.includes(e)) throw new Error("Envie uma imagem PNG, JPG, WebP ou GIF.");
+  if (!TICKET_EXT.includes(e)) throw new Error("Envie uma imagem (PNG, JPG, WebP, GIF) ou um PDF.");
   const path = `${ctx.profile.id}/${randomUUID()}.${e}`;
   return { path, url: await signedTicketUpload(path) };
 }
@@ -56,7 +56,7 @@ export async function openTicket(input: { entityId: string; kind: string; title:
   }
 }
 
-/** Sócio/Admin: muda a situação, a prioridade e a resposta. Ao fechar, apaga as imagens. */
+/** Sócio/Admin: muda a situação, a prioridade e a resposta. Ao fechar, apaga os anexos. */
 export async function updateTicket(id: string, input: { status: string; priority: string; answer: string }): Promise<TicketState> {
   try {
     const ctx = await requireStudio();
@@ -82,7 +82,7 @@ export async function updateTicket(id: string, input: { status: string; priority
     const { error } = await supabase.from("tickets").update(patch).eq("id", id);
     if (error) return { error: "Não foi possível salvar." };
     refresh();
-    return { message: closing ? (files.length ? "Chamado fechado. As imagens foram apagadas para liberar espaço." : "Chamado fechado.") : "Chamado atualizado." };
+    return { message: closing ? (files.length ? "Chamado fechado. Os anexos foram apagados para liberar espaço." : "Chamado fechado.") : "Chamado atualizado." };
   } catch (e) {
     return { error: (e as Error).message };
   }

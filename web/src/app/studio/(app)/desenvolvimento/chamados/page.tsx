@@ -41,7 +41,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
         <div>
           <p className="st-eyebrow">Desenvolvimento · Chamados</p>
           <h1>{fila ? "Fila de chamados" : "Meus chamados"}</h1>
-          <p>{fila ? "Sugestões e problemas abertos pela equipe. Trate, responda e feche: ao fechar, as imagens são apagadas." : "Sugira uma melhoria ou avise de um problema em qualquer sistema. A resposta aparece aqui."}</p>
+          <p>{fila ? "Sugestões e problemas abertos pela equipe. Trate, responda e feche: ao fechar, os anexos são apagados." : "Sugira uma melhoria ou avise de um problema em qualquer sistema. A resposta aparece aqui."}</p>
         </div>
         <div className="st-actions">
           {ctx.isAdmin && (
@@ -114,7 +114,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
                   <small>
                     <span className="st-dot" style={{ background: e?.color }} aria-hidden="true" /> {e?.kind === "holding" ? "Bellman Studio" : e?.name} · {ticketLabel(TICKET_KIND, t.kind)}
                     {fila ? ` · ${name.get(t.created_by) ?? "—"}` : ""} · {br(t.created_at)}
-                    {t.attachments?.length ? ` · ${t.attachments.length} imagem(ns)` : ""}
+                    {t.attachments?.length ? ` · ${t.attachments.length} anexo(s)` : ""}
                     {t.answer ? " · respondido" : ""}
                   </small>
                 </span>

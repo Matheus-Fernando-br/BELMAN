@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { loadLookups, requireFinance, todayISO } from "@/lib/studio/finance";
 import { formatCents } from "@/lib/studio/finance-math";
 import { createClient } from "@/lib/supabase/server";
 import { toggleRecurrence } from "../actions";
-import { GenerateButton, RecurrenceForm } from "./Forms";
+import { DeleteRecurrenceButton, GenerateButton, RecurrenceForm, type RecurrenceRow } from "./Forms";
 
 export const metadata: Metadata = { title: "Recorrentes" };
 
-export default async function RecurrencesPage({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
-  const { e } = await searchParams;
+export default async function RecurrencesPage({ searchParams }: { searchParams: Promise<{ e?: string; editar?: string }> }) {
+  const { e, editar } = await searchParams;
   const ctx = await requireFinance(e);
   const supabase = await createClient();
   const [{ data }, lookups] = await Promise.all([
@@ -16,6 +17,13 @@ export default async function RecurrencesPage({ searchParams }: { searchParams: 
     loadLookups(),
   ]);
   const list = data ?? [];
+  const editing = editar ? (list.find((r) => r.id === editar) as RecurrenceRow | undefined) : undefined;
+  const link = (extra: Record<string, string | undefined>) => {
+    const sp = new URLSearchParams();
+    Object.entries({ e, ...extra }).forEach(([k, v]) => v && sp.set(k, v));
+    const q = sp.toString();
+    return `/studio/financeiro/recorrentes${q ? `?${q}` : ""}`;
+  };
   const byEntity = new Map(ctx.entities.map((x) => [x.id, x]));
   const monthly = (r: (typeof list)[number]) => (r.frequency === "monthly" ? Number(r.amount_cents) : Number(r.amount_cents) / 12);
   const infraMonthly = list.filter((r) => r.active && r.type === "expense" && r.is_infrastructure).reduce((s, r) => s + monthly(r), 0);
@@ -87,13 +95,19 @@ export default async function RecurrencesPage({ searchParams }: { searchParams: 
                     {r.end_date ? ` até ${r.end_date.split("-").reverse().join("/")}` : ""}
                   </td>
                   <td>
-                    <form action={toggleRecurrence}>
-                      <input type="hidden" name="id" value={r.id} />
-                      <input type="hidden" name="active" value={r.active ? "false" : "true"} />
-                      <button type="submit" className="st-linkbtn" style={{ color: "#6a6a6a", fontSize: "0.8rem" }}>
-                        {r.active ? "Pausar" : "Reativar"}
-                      </button>
-                    </form>
+                    <div className="st-actions" style={{ gap: "0.6rem", flexWrap: "nowrap" }}>
+                      <Link href={link({ editar: r.id })} className="st-linkbtn" style={{ fontSize: "0.8rem" }}>
+                        Editar
+                      </Link>
+                      <form action={toggleRecurrence}>
+                        <input type="hidden" name="id" value={r.id} />
+                        <input type="hidden" name="active" value={r.active ? "false" : "true"} />
+                        <button type="submit" className="st-linkbtn" style={{ color: "#6a6a6a", fontSize: "0.8rem" }} title={r.active ? "Para de gerar e tira os previstos futuros do fluxo de caixa" : "Volta a gerar os previstos"}>
+                          {r.active ? "Pausar" : "Reativar"}
+                        </button>
+                      </form>
+                      <DeleteRecurrenceButton id={r.id} name={r.description} />
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -105,9 +119,13 @@ export default async function RecurrencesPage({ searchParams }: { searchParams: 
             </tbody>
           </table>
         </div>
-        <article className="st-card">
-          <h2>Nova recorrência</h2>
+        <article className="st-card" id="form" style={editing ? { borderColor: "#000" } : undefined}>
+          <div className="st-card-head">
+            <h2>{editing ? `Editar: ${editing.description}` : "Nova recorrência"}</h2>
+            {editing && <Link href={link({})}>Cancelar</Link>}
+          </div>
           <RecurrenceForm
+            recurrence={editing}
             entities={ctx.visible.map((x) => ({ id: x.id, name: x.name, kind: x.kind }))}
             today={todayISO()}
             {...lookups}

@@ -84,3 +84,16 @@ describe("cofre de segredos", () => {
     expect(tokenName("6f9619ff-8b86-d011-b42d-00c04fc964ff")).toBe(n);
   });
 });
+
+describe("anexos dos chamados", () => {
+  it("aceita imagem e PDF de até 10 MB, só na pasta do próprio usuário", async () => {
+    const { checkTicketFiles } = await import("@/lib/studio/tickets");
+    const u = "11111111-1111-4111-8111-111111111111";
+    expect(checkTicketFiles([{ path: `${u}/a.pdf`, name: "relatorio.pdf", mime: "application/pdf", bytes: 8 * 1048576 }], u)).toHaveLength(1);
+    expect(checkTicketFiles([{ path: `${u}/a.png`, name: "print.png", mime: "image/png", bytes: 1000 }], u)).toHaveLength(1);
+    expect(() => checkTicketFiles([{ path: `${u}/a.pdf`, name: "x.pdf", mime: "application/pdf", bytes: 11 * 1048576 }], u)).toThrow("10 MB");
+    expect(() => checkTicketFiles([{ path: `${u}/a.pdf`, name: "x.pdf", mime: "image/png", bytes: 10 }], u)).toThrow("não confere");
+    expect(() => checkTicketFiles([{ path: `${u}/a.exe`, name: "x.exe", mime: "application/octet-stream", bytes: 10 }], u)).toThrow();
+    expect(() => checkTicketFiles([{ path: `outro/a.pdf`, name: "x.pdf", mime: "application/pdf", bytes: 10 }], u)).toThrow("Anexo inválido");
+  });
+});

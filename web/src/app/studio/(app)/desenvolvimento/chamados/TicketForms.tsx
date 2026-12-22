@@ -8,9 +8,10 @@ import { TICKET_KIND, TICKET_PRIORITY, TICKET_STATUS } from "@/lib/studio/ticket
 import { deleteTicket, openTicket, ticketToBacklog, ticketUploadUrl, updateTicket, type TicketState } from "./actions";
 
 const MAX = 2;
-const MAX_MB = 5;
+const MAX_MB = 10;
+const isPdf = (f: File) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
 
-/** Formulário "Abrir chamado": sistema, tipo, título, descrição e até 2 imagens. */
+/** Formulário "Abrir chamado": sistema, tipo, título, descrição e até 2 anexos (imagem ou PDF). */
 export function OpenTicketForm({ entities, defaultEntity }: { entities: { id: string; name: string }[]; defaultEntity?: string }) {
   const router = useRouter();
   const [state, setState] = useState<TicketState>();
@@ -32,10 +33,12 @@ export function OpenTicketForm({ entities, defaultEntity }: { entities: { id: st
   };
 
   const pick = (list: FileList | null) => {
-    const chosen = Array.from(list ?? []).filter((f) => f.type.startsWith("image/"));
+    const all = Array.from(list ?? []);
+    const chosen = all.filter((f) => f.type.startsWith("image/") || isPdf(f));
+    if (chosen.length < all.length) setState({ error: "Envie imagens (PNG, JPG, WebP) ou PDF." });
     const room = chosen.slice(0, MAX - picked.length);
-    if (room.some((f) => f.size > MAX_MB * 1048576)) return setState({ error: `Cada imagem pode ter até ${MAX_MB} MB.` });
-    setState(undefined);
+    if (room.some((f) => f.size > MAX_MB * 1048576)) return setState({ error: `Cada arquivo pode ter até ${MAX_MB} MB.` });
+    if (chosen.length === all.length) setState(undefined);
     setPicked([...picked, ...room.map((file) => ({ file, url: URL.createObjectURL(file) }))]);
     if (input.current) input.current.value = "";
   };
@@ -45,11 +48,12 @@ export function OpenTicketForm({ entities, defaultEntity }: { entities: { id: st
       try {
         const sent = [];
         for (const f of files) {
-          const ext = (f.name.split(".").pop() || f.type.split("/")[1] || "").toLowerCase();
+          const ext = isPdf(f) ? "pdf" : (f.name.split(".").pop() || f.type.split("/")[1] || "").toLowerCase();
           const { path, url } = await ticketUploadUrl(ext);
-          const res = await fetch(url, { method: "PUT", headers: { "content-type": f.type, "x-upsert": "true" }, body: f });
-          if (!res.ok) throw new Error("Falha ao enviar a imagem.");
-          sent.push({ path, name: f.name, mime: f.type, bytes: f.size });
+          const mime = isPdf(f) ? "application/pdf" : f.type;
+          const res = await fetch(url, { method: "PUT", headers: { "content-type": mime, "x-upsert": "true" }, body: f });
+          if (!res.ok) throw new Error(`Falha ao enviar "${f.name}".`);
+          sent.push({ path, name: f.name, mime, bytes: f.size });
         }
         const r = await openTicket({
           entityId: String(fd.get("entity") ?? ""),
@@ -102,12 +106,20 @@ export function OpenTicketForm({ entities, defaultEntity }: { entities: { id: st
         <textarea id="tk-desc" name="description" className="st-input" rows={5} maxLength={5000} placeholder="O que acontece hoje, o que você gostaria que acontecesse e onde fica no sistema." />
       </div>
       <div className="st-field">
-        <span className="st-label">Imagens (opcional, até {MAX})</span>
+        <span className="st-label">Anexos (opcional, até {MAX}: imagem ou PDF)</span>
         <div className="st-drop">
           {picked.map((p, i) => (
             <figure key={p.url} className="st-drop-item">
-              {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) */}
-              <img src={p.url} alt={`Imagem ${i + 1}`} />
+              {isPdf(p.file) ? (
+                <span className="st-drop-pdf">
+                  <b>PDF</b>
+                  <small>{p.file.name}</small>
+                  <small>{(p.file.size / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB</small>
+                </span>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:)
+                <img src={p.url} alt={`Anexo ${i + 1}`} />
+              )}
               <button
                 type="button"
                 className="st-drop-remove"
@@ -115,7 +127,7 @@ export function OpenTicketForm({ entities, defaultEntity }: { entities: { id: st
                   URL.revokeObjectURL(p.url);
                   setPicked(picked.filter((_, j) => j !== i));
                 }}
-                aria-label={`Remover imagem ${i + 1}`}
+                aria-label={`Remover anexo ${i + 1}`}
               >
                 ×
               </button>
@@ -123,14 +135,14 @@ export function OpenTicketForm({ entities, defaultEntity }: { entities: { id: st
           ))}
           {picked.length < MAX && (
             <label className="st-drop-add">
-              <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple onChange={(e) => pick(e.target.files)} className="visually-hidden" />
+              <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf" multiple onChange={(e) => pick(e.target.files)} className="visually-hidden" />
               <span aria-hidden="true">+</span>
-              Adicionar imagem
-              <small>PNG, JPG ou WebP · até {MAX_MB} MB</small>
+              Adicionar arquivo
+              <small>Imagem ou PDF · até {MAX_MB} MB</small>
             </label>
           )}
         </div>
-        <span className="st-hint">Print da tela ajuda muito. As imagens são apagadas quando o chamado é fechado.</span>
+        <span className="st-hint">Print da tela ou relatório em PDF ajudam muito. Os anexos são apagados quando o chamado é fechado.</span>
       </div>
       <FormMessage state={state} />
       <div className="st-actions">
@@ -188,7 +200,7 @@ export function TicketAdminPanel({ id, status, priority, answer, backlogId, hasF
         <label htmlFor="tk-answer">Resposta para quem abriu</label>
         <textarea id="tk-answer" name="answer" className="st-input" rows={4} maxLength={3000} defaultValue={answer ?? ""} placeholder="O que foi decidido ou feito." />
       </div>
-      {closing && hasFiles && <p className="st-hint">Ao salvar como fechado, as imagens deste chamado serão apagadas.</p>}
+      {closing && hasFiles && <p className="st-hint">Ao salvar como fechado, os anexos deste chamado serão apagados.</p>}
       <FormMessage state={state} />
       <div className="st-actions">
         <button type="submit" className="st-btn" disabled={busy}>
@@ -208,7 +220,7 @@ export function TicketAdminPanel({ id, status, priority, answer, backlogId, hasF
           className="st-btn"
           data-variant="danger"
           disabled={busy}
-          onClick={() => confirm("Excluir este chamado e as imagens dele?") && run(() => deleteTicket(id), () => router.push("/studio/desenvolvimento/chamados?ver=fila"))}
+          onClick={() => confirm("Excluir este chamado e os anexos dele?") && run(() => deleteTicket(id), () => router.push("/studio/desenvolvimento/chamados?ver=fila"))}
         >
           Excluir
         </button>

@@ -49,7 +49,7 @@ export default async function DevHome({ searchParams }: { searchParams: Promise<
             </span>
             <div>
               <h2>Chamados</h2>
-              <p className="st-hint">Sugestão de melhoria, problema ou dúvida sobre qualquer sistema, com até 2 imagens.</p>
+              <p className="st-hint">Sugestão de melhoria, problema ou dúvida sobre qualquer sistema, com até 2 anexos (imagem ou PDF).</p>
             </div>
           </div>
           <div className="st-hub-number">

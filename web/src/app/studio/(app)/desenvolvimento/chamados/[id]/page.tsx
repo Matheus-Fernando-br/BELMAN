@@ -59,21 +59,29 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           </article>
 
           <article className="st-card">
-            <h2>Imagens</h2>
+            <h2>Anexos</h2>
             {files.length ? (
               <div className="st-drop">
                 {files.map((f) =>
                   urls.get(f.path) ? (
-                    <a key={f.path} className="st-drop-item st-drop-view" href={urls.get(f.path)} target="_blank" rel="noopener noreferrer">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- link assinado temporário */}
-                      <img src={urls.get(f.path)} alt={f.name} />
+                    <a key={f.path} className="st-drop-item st-drop-view" href={urls.get(f.path)} target="_blank" rel="noopener noreferrer" title={`Abrir ${f.name}`}>
+                      {f.mime === "application/pdf" ? (
+                        <span className="st-drop-pdf">
+                          <b>PDF</b>
+                          <small>{f.name}</small>
+                          <small>Abrir em nova aba ↗</small>
+                        </span>
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element -- link assinado temporário
+                        <img src={urls.get(f.path)} alt={f.name} />
+                      )}
                     </a>
                   ) : null,
                 )}
               </div>
             ) : (
               <p className="st-hint" style={{ margin: 0 }}>
-                {t.attachments_purged_at ? `As imagens foram apagadas ao fechar o chamado (${br(t.attachments_purged_at)}), para economizar espaço.` : "Nenhuma imagem anexada."}
+                {t.attachments_purged_at ? `Os anexos foram apagados ao fechar o chamado (${br(t.attachments_purged_at)}), para economizar espaço.` : "Nenhum anexo."}
               </p>
             )}
           </article>

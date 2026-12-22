@@ -3,12 +3,13 @@ import { requireFinance, todayISO } from "@/lib/studio/finance";
 import { formatCents } from "@/lib/studio/finance-math";
 import { createClient } from "@/lib/supabase/server";
 import { deleteContribution } from "../actions";
-import { ContributionForm } from "./Form";
+import Link from "next/link";
+import { ContributionForm, type ContributionRow } from "./Form";
 
 export const metadata: Metadata = { title: "Aportes dos sócios" };
 
-export default async function ContributionsPage({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
-  const { e } = await searchParams;
+export default async function ContributionsPage({ searchParams }: { searchParams: Promise<{ e?: string; editar?: string }> }) {
+  const { e, editar } = await searchParams;
   const ctx = await requireFinance(e);
   const supabase = await createClient();
   const [{ data }, { data: accounts }] = await Promise.all([
@@ -16,6 +17,8 @@ export default async function ContributionsPage({ searchParams }: { searchParams
     supabase.from("fin_accounts").select("id,name").eq("active", true).order("name"),
   ]);
   const list = data ?? [];
+  const editing = editar ? (list.find((c) => c.id === editar) as ContributionRow | undefined) : undefined;
+  const base = `/studio/financeiro/aportes${e ? `?e=${e}` : ""}`;
   const byEntity = new Map(ctx.entities.map((x) => [x.id, x]));
   const partners = new Map<string, { in: number; out: number }>();
   for (const c of list) {
@@ -85,12 +88,17 @@ export default async function ContributionsPage({ searchParams }: { searchParams
                     {formatCents(Number(c.amount_cents))}
                   </td>
                   <td>
-                    <form action={deleteContribution}>
-                      <input type="hidden" name="id" value={c.id} />
-                      <button type="submit" className="st-linkbtn" style={{ color: "#b42318", fontSize: "0.8rem" }}>
-                        Excluir
-                      </button>
-                    </form>
+                    <div className="st-actions" style={{ gap: "0.6rem", flexWrap: "nowrap" }}>
+                      <Link href={`${base}${e ? "&" : "?"}editar=${c.id}`} className="st-linkbtn" style={{ fontSize: "0.8rem" }}>
+                        Editar
+                      </Link>
+                      <form action={deleteContribution}>
+                        <input type="hidden" name="id" value={c.id} />
+                        <button type="submit" className="st-linkbtn" style={{ color: "#b42318", fontSize: "0.8rem" }}>
+                          Excluir
+                        </button>
+                      </form>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -102,9 +110,12 @@ export default async function ContributionsPage({ searchParams }: { searchParams
             </tbody>
           </table>
         </div>
-        <article className="st-card">
-          <h2>Registrar movimentação</h2>
-          <ContributionForm entities={ctx.visible.map((x) => ({ id: x.id, name: x.name }))} accounts={accounts ?? []} today={todayISO()} />
+        <article className="st-card" style={editing ? { borderColor: "#000" } : undefined}>
+          <div className="st-card-head">
+            <h2>{editing ? "Editar movimentação" : "Registrar movimentação"}</h2>
+            {editing && <Link href={base}>Cancelar</Link>}
+          </div>
+          <ContributionForm entities={ctx.visible.map((x) => ({ id: x.id, name: x.name }))} accounts={accounts ?? []} today={todayISO()} contribution={editing} />
         </article>
       </div>
     </>

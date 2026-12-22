@@ -143,8 +143,26 @@ export async function deleteTransaction(form: FormData) {
 
 // ------------------------------------------------------------------ recorrências
 
+/**
+ * Lançamentos previstos que uma recorrência gerou para o futuro e que ninguém mexeu ainda
+ * (não pagos, não cancelados, sem comprovante). São os que mudam quando a recorrência muda.
+ */
+async function clearFuturePlanned(supabase: Awaited<ReturnType<typeof createClient>>, recurrenceId: string) {
+  const { data } = await supabase
+    .from("fin_transactions")
+    .delete()
+    .eq("recurrence_id", recurrenceId)
+    .is("paid_date", null)
+    .eq("cancelled", false)
+    .is("attachment_path", null)
+    .gte("due_date", todayISO())
+    .select("id");
+  return data?.length ?? 0;
+}
+
 export async function saveRecurrence(_: FormState, form: FormData): Promise<FormState> {
   await requireFinance();
+  const id = optId(form, "id");
   const type = str(form, "type");
   const entityId = optId(form, "entity_id");
   const description = str(form, "description");
@@ -158,9 +176,9 @@ export async function saveRecurrence(_: FormState, form: FormData): Promise<Form
   if (!amount || amount <= 0) return { error: "Informe um valor válido." };
   if (!(day >= 1 && day <= 28)) return { error: "Dia do vencimento entre 1 e 28." };
   if (!DATE.test(start)) return { error: "Informe o início." };
+  if (DATE.test(end) && end < start) return { error: "O fim não pode ser antes do início." };
 
-  const supabase = await createClient();
-  const { error } = await supabase.from("fin_recurrences").insert({
+  const values = {
     type,
     entity_id: entityId,
     description: description.slice(0, 140),
@@ -174,20 +192,47 @@ export async function saveRecurrence(_: FormState, form: FormData): Promise<Form
     start_date: start,
     end_date: DATE.test(end) ? end : null,
     is_infrastructure: form.get("is_infrastructure") === "on",
-  });
+  };
+  const supabase = await createClient();
+  if (id) {
+    const { error } = await supabase.from("fin_recurrences").update(values).eq("id", id);
+    if (error) return { error: fail(error.message) };
+    // os previstos futuros saem e voltam com os dados novos; pagos, cancelados e com comprovante ficam como estão
+    const removed = await clearFuturePlanned(supabase, id);
+    const { data: created } = await supabase.rpc("fin_generate_recurrences");
+    done();
+    return { message: `Recorrência atualizada. ${removed} lançamento(s) futuro(s) refeito(s) com os dados novos (${created ?? 0} gerado(s)). O que já foi pago não mudou.` };
+  }
+  const { error } = await supabase.from("fin_recurrences").insert(values);
   if (error) return { error: fail(error.message) };
   const { data: created } = await supabase.rpc("fin_generate_recurrences");
   done();
   return { message: `Recorrência criada. ${created ?? 0} lançamento(s) previsto(s) gerado(s) para os próximos meses.` };
 }
 
+/** Pausar tira os previstos futuros (não aparecem mais no fluxo de caixa); reativar gera de novo. */
 export async function toggleRecurrence(form: FormData) {
   await requireFinance();
   const id = optId(form, "id");
   if (!id) return;
   const supabase = await createClient();
-  await supabase.from("fin_recurrences").update({ active: form.get("active") === "true" }).eq("id", id);
+  const active = form.get("active") === "true";
+  await supabase.from("fin_recurrences").update({ active }).eq("id", id);
+  if (active) await supabase.rpc("fin_generate_recurrences");
+  else await clearFuturePlanned(supabase, id);
   done();
+}
+
+/** Exclui a recorrência e os previstos futuros dela. O que já foi pago (ou tem comprovante) fica no histórico. */
+export async function deleteRecurrence(form: FormData) {
+  await requireFinance();
+  const id = optId(form, "id");
+  if (!id) return;
+  const supabase = await createClient();
+  await clearFuturePlanned(supabase, id);
+  await supabase.from("fin_recurrences").delete().eq("id", id);
+  done();
+  redirect("/studio/financeiro/recorrentes");
 }
 
 export async function generateRecurrences(_: FormState): Promise<FormState> {
@@ -236,6 +281,7 @@ export async function saveBudget(_: FormState, form: FormData): Promise<FormStat
 
 export async function saveContribution(_: FormState, form: FormData): Promise<FormState> {
   await requireFinance();
+  const id = optId(form, "id");
   const partner = str(form, "partner_name");
   const entityId = optId(form, "entity_id");
   const amount = parseMoney(str(form, "amount"));
@@ -245,7 +291,7 @@ export async function saveContribution(_: FormState, form: FormData): Promise<Fo
   if (!amount || amount <= 0) return { error: "Informe um valor válido." };
   if (!DATE.test(date)) return { error: "Informe a data." };
   const supabase = await createClient();
-  const { error } = await supabase.from("fin_partner_contributions").insert({
+  const values = {
     partner_name: partner.slice(0, 80),
     entity_id: entityId,
     kind: str(form, "kind") === "withdrawal" ? "withdrawal" : "contribution",
@@ -253,9 +299,13 @@ export async function saveContribution(_: FormState, form: FormData): Promise<Fo
     date,
     account_id: optId(form, "account_id"),
     notes: str(form, "notes").slice(0, 500) || null,
-  });
+  };
+  const { error } = id
+    ? await supabase.from("fin_partner_contributions").update(values).eq("id", id)
+    : await supabase.from("fin_partner_contributions").insert(values);
   if (error) return { error: fail(error.message) };
   done();
+  if (id) redirect("/studio/financeiro/aportes");
   return { message: "Movimentação registrada." };
 }
 
